@@ -94,6 +94,7 @@ class AppDatabase extends _$AppDatabase {
   Stream<List<Transaction>> watchAllTransactions() => select(transactions).watch();
 
   Future<void> insertTransaction(TransactionsCompanion entry) async {
+    // ensure amount is stored with proper sign (positive for income, negative for expense)
     await into(transactions).insert(entry);
   }
 

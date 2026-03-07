@@ -19,15 +19,16 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           children: [
             const DrawerHeader(child: Text('RecordLife', style: TextStyle(fontSize: 20))),
-            ListTile(
-              leading: const Icon(Icons.account_balance_wallet),
-              title: const Text('Accounts'),
-              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AccountsScreen())),
-            ),
+            // Accounts screen is not required for personal use; remove the entry
             ListTile(
               leading: const Icon(Icons.category),
               title: const Text('Categories'),
               onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const CategoriesScreen())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.list_alt),
+              title: const Text('Transactions'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionsScreen())),
             ),
           ],
         ),
