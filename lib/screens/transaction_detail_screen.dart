@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../db/app_db.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show Value, InsertMode;
 import '../providers.dart';
 
 class TransactionDetailScreen extends ConsumerStatefulWidget {
@@ -65,15 +65,7 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
                 validator: (s) => (s == null || double.tryParse(s) == null) ? 'Enter a valid number' : null,
               ),
               const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Text('Type: '),
-                  const SizedBox(width: 8),
-                  ChoiceChip(label: const Text('Expense'), selected: !_isIncome, onSelected: (v) => setState(() => _isIncome = !v)),
-                  const SizedBox(width: 8),
-                  ChoiceChip(label: const Text('Income'), selected: _isIncome, onSelected: (v) => setState(() => _isIncome = v)),
-                ],
-              ),
+              // Type is determined by the selected category. If no category is selected we default to Expense.
               const SizedBox(height: 8),
               TextFormField(controller: _noteCtl, decoration: const InputDecoration(labelText: 'Description (title)')),
               const SizedBox(height: 8),
@@ -83,7 +75,12 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
                 data: (cats) => DropdownButtonFormField<String?>(
                   initialValue: _categoryId,
                   items: [const DropdownMenuItem<String?>(value: null, child: Text('Misc'))] + cats.map((c) => DropdownMenuItem<String?>(value: c.id, child: Text(c.name))).toList(),
-                  onChanged: (v) => setState(() => _categoryId = v),
+                  onChanged: (v) {
+                    setState(() => _categoryId = v);
+                    // update type according to category
+                    final selected = cats.firstWhere((c) => c.id == v, orElse: () => Category(id: '', name: '', type: 'expense'));
+                    setState(() => _isIncome = selected.type == 'income');
+                  },
                   decoration: const InputDecoration(labelText: 'Category'),
                 ),
                 loading: () => const SizedBox.shrink(),
@@ -99,20 +96,21 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
                         final val = double.parse(_amountCtl.text);
                         final amount = _isIncome ? val.abs() : -val.abs();
                         final db = ref.read(databaseProvider);
-                        final entry = TransactionsCompanion.insert(
-                          amount: amount,
+
+                        final companion = TransactionsCompanion(
+                          id: widget.tx != null ? Value(widget.tx!.id) : const Value.absent(),
+                          amount: Value(amount),
                           accountId: const Value.absent(),
                           categoryId: Value(_categoryId),
-                          date: _selected,
+                          date: Value(_selected),
                           note: Value(_noteCtl.text.isEmpty ? null : _noteCtl.text),
                         );
 
                         if (widget.tx == null) {
-                          await db.insertTransaction(entry);
+                          await db.insertTransaction(companion);
                         } else {
-                          // simple update: delete and re-insert (using same id)
-                          // replace by id is handled by Drift generated companion via insert with same primary key
-                          await db.into(db.transactions).insert(entry);
+                          // replace existing transaction by id
+                          await db.into(db.transactions).insert(companion, mode: InsertMode.replace);
                         }
 
                         if (!mounted) return;

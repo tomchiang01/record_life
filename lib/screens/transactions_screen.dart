@@ -71,6 +71,12 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   return f.name;
                 }
 
+                bool isIncomeForTransaction(Transaction t) {
+                  if (t.categoryId == null) return false;
+                  final f = cats.firstWhere((c) => c.id == t.categoryId, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
+                  return f.type == 'income';
+                }
+
                 return ListView.separated(
                   itemCount: filtered.length,
                   separatorBuilder: (_, __) => const Divider(height: 1),
@@ -79,7 +85,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                     return ListTile(
                       title: Text(t.note ?? 'No description'),
                       subtitle: Text(catName(t.categoryId)),
-                      trailing: Text((t.amount).toStringAsFixed(2)),
+                      trailing: Text((t.amount).toStringAsFixed(2), style: TextStyle(color: isIncomeForTransaction(t) ? Colors.green : Colors.red)),
                       onTap: () async {
                         await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen(tx: t)));
                       },
