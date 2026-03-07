@@ -61,6 +61,8 @@ class AppDatabase extends _$AppDatabase {
     }
     final cats = await select(categories).get();
     if (cats.isEmpty) {
+      // ensure a Misc category exists for convenience
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Misc', type: Value('expense')));
       await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
       await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
     }

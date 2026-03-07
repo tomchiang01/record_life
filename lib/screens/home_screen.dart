@@ -66,7 +66,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const AddTransactionScreen()));
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionDetailScreen()));
         },
         child: const Icon(Icons.add),
       ),
