@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../db/app_db.dart';
@@ -75,13 +76,13 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                   final accounts = await db.getAccounts();
                   final accId = accounts.isNotEmpty ? accounts.first.id : null;
 
-                  final entry = TransactionsCompanion.insert(
-                    amount: amount,
-                    accountId: Value(accId),
-                    categoryId: Value(null),
-                    date: _selected,
-                    note: Value(_noteCtl.text.isEmpty ? null : _noteCtl.text),
-                  );
+                   final entry = TransactionsCompanion.insert(
+                     amount: amount,
+                     accountId: Value(accId),
+                     categoryId: const Value.absent(),
+                     date: _selected,
+                     note: Value(_noteCtl.text.isEmpty ? null : _noteCtl.text),
+                   );
                   await db.insertTransaction(entry);
                   if (!mounted) return;
                   Navigator.of(context).pop();

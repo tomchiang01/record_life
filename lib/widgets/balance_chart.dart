@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers.dart';
 import 'package:intl/intl.dart';
 
 class BalanceChart extends ConsumerWidget {
@@ -37,7 +38,7 @@ class BalanceChart extends ConsumerWidget {
                 final idx = v.toInt();
                 if (idx < 0 || idx >= series.length) return const SizedBox.shrink();
                 final d = series[idx]['date'] as DateTime;
-                return SideTitleWidget(axisSide: meta.axisSide, child: Text(DateFormat.Md().format(d)));
+                return SideTitleWidget(meta: meta, child: Text(DateFormat.Md().format(d)));
               })),
               leftTitles: AxisTitles(sideTitles: SideTitles(showTitles: true, reservedSize: 40)),
             ),

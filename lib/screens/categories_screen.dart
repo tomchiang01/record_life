@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../db/app_db.dart';
@@ -57,7 +58,7 @@ class CategoriesScreen extends ConsumerWidget {
               final name = _nameCtl.text.trim();
               if (name.isEmpty) return;
               final db = ref.read(databaseProvider);
-              await db.insertCategory(CategoriesCompanion.insert(name: name, type: type));
+              await db.insertCategory(CategoriesCompanion.insert(name: name, type: Value(type)));
               if (context.mounted) Navigator.of(context).pop();
             },
             child: const Text('Save'),

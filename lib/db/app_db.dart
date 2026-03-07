@@ -57,12 +57,12 @@ class AppDatabase extends _$AppDatabase {
   Future<void> ensureInitialized() async {
     final accs = await select(accounts).get();
     if (accs.isEmpty) {
-      await into(accounts).insert(AccountsCompanion.insert(name: 'Cash', initialBalance: 0.0));
+      await into(accounts).insert(AccountsCompanion.insert(name: 'Cash', initialBalance: Value(0.0)));
     }
     final cats = await select(categories).get();
     if (cats.isEmpty) {
-      await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: 'expense'));
-      await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: 'income'));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
     }
     // seed sample transactions for first-run preview
     final txs = await select(transactions).get();

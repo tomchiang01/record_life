@@ -48,7 +48,7 @@ class HomeScreen extends ConsumerWidget {
                   itemBuilder: (context, i) {
                     final t = list[list.length - 1 - i]; // newest first
                     return ListTile(
-                      title: Text(t.category ?? 'Misc'),
+                    title: Text(t.categoryId ?? 'Misc'),
                       subtitle: Text(t.note ?? ''),
                       trailing: Text((t.amount).toStringAsFixed(2)),
                     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../db/app_db.dart';
@@ -58,7 +59,7 @@ class AccountsScreen extends ConsumerWidget {
               final bal = double.tryParse(_balCtl.text) ?? 0.0;
               if (name.isEmpty) return;
               final db = ref.read(databaseProvider);
-              await db.insertAccount(AccountsCompanion.insert(name: name, initialBalance: bal));
+              await db.insertAccount(AccountsCompanion.insert(name: name, initialBalance: Value(bal)));
               if (context.mounted) Navigator.of(context).pop();
             },
             child: const Text('Save'),
