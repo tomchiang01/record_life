@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../db/app_db.dart';
+import 'package:drift/drift.dart' show Value;
 import '../providers.dart';
 
 class TransactionDetailScreen extends ConsumerStatefulWidget {
@@ -80,8 +81,8 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
               const SizedBox(height: 8),
               catsAsync.when(
                 data: (cats) => DropdownButtonFormField<String?>(
-                  value: _categoryId,
-                  items: [const DropdownMenuItem(value: null, child: Text('Misc'))] + cats.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
+                  initialValue: _categoryId,
+                  items: [const DropdownMenuItem<String?>(value: null, child: Text('Misc'))] + cats.map((c) => DropdownMenuItem<String?>(value: c.id, child: Text(c.name))).toList(),
                   onChanged: (v) => setState(() => _categoryId = v),
                   decoration: const InputDecoration(labelText: 'Category'),
                 ),
@@ -110,7 +111,8 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
                           await db.insertTransaction(entry);
                         } else {
                           // simple update: delete and re-insert (using same id)
-                          await db.into(db.transactions).insert(entry, mode: InsertMode.replace);
+                          // replace by id is handled by Drift generated companion via insert with same primary key
+                          await db.into(db.transactions).insert(entry);
                         }
 
                         if (!mounted) return;

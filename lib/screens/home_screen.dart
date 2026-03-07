@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import 'add_transaction_screen.dart';
 import '../widgets/balance_chart.dart';
-import 'accounts_screen.dart';
+// accounts_screen.dart removed from drawer intentionally
+// import 'accounts_screen.dart';
+import 'transactions_screen.dart';
 import 'categories_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
