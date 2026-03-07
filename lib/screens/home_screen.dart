@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
-import 'add_transaction_screen.dart';
 import '../widgets/balance_chart.dart';
 // accounts_screen.dart removed from drawer intentionally
 // import 'accounts_screen.dart';
 import 'transactions_screen.dart';
+import 'transaction_detail_screen.dart';
 import 'categories_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -66,7 +66,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionDetailScreen()));
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen()));
         },
         child: const Icon(Icons.add),
       ),
