@@ -26,7 +26,7 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
     super.initState();
     final tx = widget.tx;
     if (tx != null) {
-      _amountCtl.text = tx.amount.abs().toString();
+      _amountCtl.text = tx.amount.abs().toStringAsFixed(2);
       _noteCtl.text = tx.note ?? '';
       _selected = tx.date;
       _categoryId = tx.categoryId;
@@ -58,12 +58,13 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
           key: _formKey,
           child: Column(
             children: [
-              TextFormField(
-                controller: _amountCtl,
-                decoration: const InputDecoration(labelText: 'Amount'),
-                keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                validator: (s) => (s == null || double.tryParse(s) == null) ? 'Enter a valid number' : null,
-              ),
+                TextFormField(
+                  controller: _amountCtl,
+                  decoration: const InputDecoration(labelText: 'Amount'),
+                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                  validator: (s) => (s == null || double.tryParse(s) == null) ? 'Enter a valid number' : null,
+                  inputFormatters: [],
+                  ),
               const SizedBox(height: 8),
               // Type is determined by the selected category. If no category is selected we default to Expense.
               const SizedBox(height: 8),

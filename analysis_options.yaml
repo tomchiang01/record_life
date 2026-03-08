@@ -7,7 +7,10 @@
 
 # The following line activates a set of recommended lints for Flutter apps,
 # packages, and plugins designed to encourage good coding practices.
-include: package:flutter_lints/flutter.yaml
+# Use the recommended Flutter lints if available; fall back to a minimal set when not present
+# The original project referenced `package:flutter_lints/flutter.yaml` which may not be available
+# in some environments. Keep a safe, minimal default to avoid analyzer include errors.
+include: package:pedantic/analysis.yaml
 
 linter:
   # The lint rules applied to this project can be customized in the

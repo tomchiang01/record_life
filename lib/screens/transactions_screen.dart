@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:drift/drift.dart' show Value;
 import '../providers.dart';
 import '../db/app_db.dart';
 import 'transaction_detail_screen.dart';
@@ -82,13 +83,62 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                   separatorBuilder: (_, __) => const Divider(height: 1),
                   itemBuilder: (context, i) {
                     final t = filtered[filtered.length - 1 - i];
-                    return ListTile(
-                      title: Text(t.note ?? 'No description'),
-                      subtitle: Text(catName(t.categoryId)),
-                      trailing: Text((t.amount).toStringAsFixed(2), style: TextStyle(color: isIncomeForTransaction(t) ? Colors.green : Colors.red)),
-                      onTap: () async {
-                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen(tx: t)));
+                    return Dismissible(
+                      key: Key(t.id),
+                      direction: DismissDirection.endToStart,
+                      background: Container(
+                        color: Colors.red,
+                        alignment: Alignment.centerRight,
+                        padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                        child: const Icon(Icons.delete, color: Colors.white),
+                      ),
+                      confirmDismiss: (direction) async {
+                        // show confirmation dialog
+                        return await showDialog<bool>(
+                              context: context,
+                              builder: (ctx) => AlertDialog(
+                                title: const Text('Delete transaction'),
+                                content: const Text('Are you sure you want to delete this transaction?'),
+                                actions: [
+                                  TextButton(onPressed: () => Navigator.of(ctx).pop(false), child: const Text('Cancel')),
+                                  TextButton(onPressed: () => Navigator.of(ctx).pop(true), child: const Text('Delete')),
+                                ],
+                              ),
+                            ) ?? false;
                       },
+                      onDismissed: (direction) async {
+                        // perform delete and show undo
+                        final db = ref.read(databaseProvider);
+                        await (db.delete(db.transactions)..where((tbl) => tbl.id.equals(t.id))).go();
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).clearSnackBars();
+                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                          content: const Text('Transaction deleted'),
+                          action: SnackBarAction(
+                            label: 'Undo',
+                            onPressed: () async {
+                              // re-insert the transaction using DB helper to respect replace semantics
+                              final entry = TransactionsCompanion(
+                                id: Value(t.id),
+                                amount: Value(t.amount),
+                                accountId: t.accountId == null ? const Value.absent() : Value(t.accountId),
+                                categoryId: t.categoryId == null ? const Value.absent() : Value(t.categoryId),
+                                date: Value(t.date),
+                                note: t.note == null ? const Value.absent() : Value(t.note),
+                              );
+                              await db.insertTransaction(entry);
+                            },
+                          ),
+                        ));
+                      },
+                      child: ListTile(
+                        title: Text(t.note ?? 'No description'),
+                        subtitle: Text(catName(t.categoryId)),
+                        trailing: Text(NumberFormat.currency(symbol: '', decimalDigits: 2).format(t.amount.abs()), style: TextStyle(color: isIncomeForTransaction(t) ? Colors.green : Colors.red)),
+                        onTap: () async {
+                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen(tx: t)));
+                        },
+                      ),
                     );
                   },
                 );

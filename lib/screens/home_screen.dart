@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../widgets/balance_chart.dart';
+import 'package:intl/intl.dart';
 // accounts_screen.dart removed from drawer intentionally
 // import 'accounts_screen.dart';
 import 'transactions_screen.dart';
@@ -51,9 +52,9 @@ class HomeScreen extends ConsumerWidget {
                   itemBuilder: (context, i) {
                     final t = list[list.length - 1 - i]; // newest first
                     return ListTile(
-                    title: Text(t.categoryId ?? 'Misc'),
-                      subtitle: Text(t.note ?? ''),
-                      trailing: Text((t.amount).toStringAsFixed(2)),
+                      title: Text(t.note ?? 'No description'),
+                      subtitle: Text(t.categoryId ?? 'Misc'),
+                      trailing: Text(NumberFormat.currency(symbol: '', decimalDigits: 2).format(t.amount.abs())),
                     );
                   },
                 );
@@ -66,7 +67,7 @@ class HomeScreen extends ConsumerWidget {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
-          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen()));
+          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const TransactionDetailScreen()));
         },
         child: const Icon(Icons.add),
       ),

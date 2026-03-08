@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 
 import 'package:drift/drift.dart';
 import 'package:drift/native.dart';
@@ -41,7 +42,8 @@ class Transactions extends Table {
 // Simple UUID helper to avoid extra package just for ids
 class Uuid {
   const Uuid();
-  String v4() => DateTime.now().microsecondsSinceEpoch.toString();
+  String v4() => '${DateTime.now().microsecondsSinceEpoch}-${_rand.nextInt(1 << 32)}';
+  static final Random _rand = Random();
 }
 
 @DriftDatabase(tables: [Accounts, Categories, Transactions])
@@ -49,6 +51,13 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection()) {
     // fire-and-forget ensure initial data
     ensureInitialized();
+  }
+
+  /// Test constructor that accepts a custom [QueryExecutor] (eg. an in-memory
+  /// database) so unit tests can instantiate the DB without touching disk.
+  AppDatabase.test(QueryExecutor e) : super(e) {
+    // Do NOT auto-initialize in test constructor to avoid insert races.
+    // Tests should call ensureInitialized() explicitly when they need seeded data.
   }
 
   @override
@@ -65,6 +74,18 @@ class AppDatabase extends _$AppDatabase {
       await into(categories).insert(CategoriesCompanion.insert(name: 'Misc', type: Value('expense')));
       await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
       await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
+    } else {
+      // Defensive: ensure key categories exist (avoid duplicate id insert attempts in tests)
+      final names = cats.map((c) => c.name).toSet();
+      if (!names.contains('Misc')) {
+        await into(categories).insert(CategoriesCompanion.insert(name: 'Misc', type: Value('expense')));
+      }
+      if (!names.contains('General')) {
+        await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
+      }
+      if (!names.contains('Salary')) {
+        await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
+      }
     }
     // seed sample transactions for first-run preview
     final txs = await select(transactions).get();
@@ -97,7 +118,12 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> insertTransaction(TransactionsCompanion entry) async {
     // ensure amount is stored with proper sign (positive for income, negative for expense)
-    await into(transactions).insert(entry);
+    // Use replace mode when id is present to allow updates via insert with id
+    if (entry.id.present) {
+      await into(transactions).insert(entry, mode: InsertMode.replace);
+    } else {
+      await into(transactions).insert(entry);
+    }
   }
 
   Stream<List<Account>> watchAccounts() => select(accounts).watch();
