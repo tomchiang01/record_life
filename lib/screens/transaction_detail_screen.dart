@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../db/app_db.dart';
 import 'package:drift/drift.dart' show Value, InsertMode;
 import '../providers.dart';
+import '../utils/category_meta.dart';
 
 class TransactionDetailScreen extends ConsumerStatefulWidget {
   final Transaction? tx;
@@ -72,21 +73,34 @@ class _TransactionDetailScreenState extends ConsumerState<TransactionDetailScree
               const SizedBox(height: 8),
               Row(children: [Text('Date: ${DateFormat.yMMMd().format(_selected)}'), const SizedBox(width: 8), TextButton(onPressed: _pickDate, child: const Text('Change'))]),
               const SizedBox(height: 8),
-              catsAsync.when(
-                data: (cats) => DropdownButtonFormField<String?>(
-                  initialValue: _categoryId,
-                  items: [const DropdownMenuItem<String?>(value: null, child: Text('Misc'))] + cats.map((c) => DropdownMenuItem<String?>(value: c.id, child: Text(c.name))).toList(),
-                  onChanged: (v) {
-                    setState(() => _categoryId = v);
-                    // update type according to category
-                    final selected = cats.firstWhere((c) => c.id == v, orElse: () => Category(id: '', name: '', type: 'expense'));
-                    setState(() => _isIncome = selected.type == 'income');
-                  },
-                  decoration: const InputDecoration(labelText: 'Category'),
+                catsAsync.when(
+                  data: (cats) => DropdownButtonFormField<String?>(
+                    initialValue: _categoryId,
+                    items: [
+                      DropdownMenuItem<String?>(
+                        value: null,
+                        child: Row(children: [const Icon(Icons.more_horiz), const SizedBox(width: 8), const Text('Other')]),
+                      )
+                    ]
+                        .followedBy(cats.map((c) {
+                          final m = metaFor(c.name, iconKey: c.iconKey, colorHex: c.colorHex);
+                          return DropdownMenuItem<String?>(
+                            value: c.id,
+                            child: Row(children: [Icon(m?.icon ?? Icons.label, color: m?.color), const SizedBox(width: 8), Text(c.name)]),
+                          );
+                        }))
+                        .toList(),
+                    onChanged: (v) {
+                      setState(() => _categoryId = v);
+                      // update type according to category
+                      final selected = cats.firstWhere((c) => c.id == v, orElse: () => Category(id: '', name: '', type: 'expense'));
+                      setState(() => _isIncome = selected.type == 'income');
+                    },
+                    decoration: const InputDecoration(labelText: 'Category'),
+                  ),
+                  loading: () => const SizedBox.shrink(),
+                  error: (_, __) => const SizedBox.shrink(),
                 ),
-                loading: () => const SizedBox.shrink(),
-                error: (_, __) => const SizedBox.shrink(),
-              ),
               const Spacer(),
               Row(
                 children: [

@@ -20,6 +20,8 @@ class Accounts extends Table {
 class Categories extends Table {
   TextColumn get id => text().clientDefault(() => const Uuid().v4())();
   TextColumn get name => text().withLength(min: 1, max: 64)();
+  TextColumn get iconKey => text().nullable()();
+  TextColumn get colorHex => text().nullable()();
   TextColumn get type => text().withDefault(const Constant('expense'))(); // 'income' or 'expense'
 
   @override
@@ -61,7 +63,18 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            // add new columns to categories table
+            await m.addColumn(categories, categories.iconKey);
+            await m.addColumn(categories, categories.colorHex);
+          }
+        },
+      );
 
   Future<void> ensureInitialized() async {
     final accs = await select(accounts).get();
@@ -71,20 +84,35 @@ class AppDatabase extends _$AppDatabase {
     final cats = await select(categories).get();
     if (cats.isEmpty) {
       // ensure a Misc category exists for convenience
-      await into(categories).insert(CategoriesCompanion.insert(name: 'Misc', type: Value('expense')));
-      await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
-      await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Food', type: Value('expense'), iconKey: const Value('restaurant'), colorHex: const Value('#FF7043')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Beverages', type: Value('expense'), iconKey: const Value('local_cafe'), colorHex: const Value('#FFB74D')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Transportation', type: Value('expense'), iconKey: const Value('directions_car'), colorHex: const Value('#64B5F6')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Shopping', type: Value('expense'), iconKey: const Value('shopping_bag'), colorHex: const Value('#BA68C8')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Entertainment', type: Value('expense'), iconKey: const Value('movie'), colorHex: const Value('#F06292')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Home', type: Value('expense'), iconKey: const Value('home'), colorHex: const Value('#81C784')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Electronics', type: Value('expense'), iconKey: const Value('devices'), colorHex: const Value('#90A4AE')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Medical', type: Value('expense'), iconKey: const Value('local_hospital'), colorHex: const Value('#4DB6AC')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Other', type: Value('expense'), iconKey: const Value('more_horiz'), colorHex: const Value('#BDBDBD')));
+      await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income'), iconKey: const Value('attach_money'), colorHex: const Value('#66BB6A')));
     } else {
       // Defensive: ensure key categories exist (avoid duplicate id insert attempts in tests)
       final names = cats.map((c) => c.name).toSet();
-      if (!names.contains('Misc')) {
-        await into(categories).insert(CategoriesCompanion.insert(name: 'Misc', type: Value('expense')));
-      }
-      if (!names.contains('General')) {
-        await into(categories).insert(CategoriesCompanion.insert(name: 'General', type: Value('expense')));
-      }
-      if (!names.contains('Salary')) {
-        await into(categories).insert(CategoriesCompanion.insert(name: 'Salary', type: Value('income')));
+      final ensure = <Map<String, String>>[
+        {'name': 'Food', 'type': 'expense', 'icon': 'restaurant', 'color': '#FF7043'},
+        {'name': 'Beverages', 'type': 'expense', 'icon': 'local_cafe', 'color': '#FFB74D'},
+        {'name': 'Transportation', 'type': 'expense', 'icon': 'directions_car', 'color': '#64B5F6'},
+        {'name': 'Shopping', 'type': 'expense', 'icon': 'shopping_bag', 'color': '#BA68C8'},
+        {'name': 'Entertainment', 'type': 'expense', 'icon': 'movie', 'color': '#F06292'},
+        {'name': 'Home', 'type': 'expense', 'icon': 'home', 'color': '#81C784'},
+        {'name': 'Electronics', 'type': 'expense', 'icon': 'devices', 'color': '#90A4AE'},
+        {'name': 'Medical', 'type': 'expense', 'icon': 'local_hospital', 'color': '#4DB6AC'},
+        {'name': 'Other', 'type': 'expense', 'icon': 'more_horiz', 'color': '#BDBDBD'},
+        {'name': 'Salary', 'type': 'income', 'icon': 'attach_money', 'color': '#66BB6A'},
+      ];
+      for (final item in ensure) {
+        if (!names.contains(item['name'])) {
+          await into(categories).insert(CategoriesCompanion.insert(name: item['name']!, type: Value(item['type']!), iconKey: Value(item['icon']!), colorHex: Value(item['color']!)));
+        }
       }
     }
     // seed sample transactions for first-run preview

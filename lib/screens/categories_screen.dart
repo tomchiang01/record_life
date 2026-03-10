@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:drift/drift.dart' show Value;
+// removed unused import: drift Value
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../providers.dart';
 import '../db/app_db.dart';
+import '../utils/category_meta.dart';
+import '../widgets/category_editor.dart';
 
 class CategoriesScreen extends ConsumerWidget {
   const CategoriesScreen({super.key});
@@ -15,17 +17,20 @@ class CategoriesScreen extends ConsumerWidget {
       body: catsAsync.when(
         data: (list) {
           if (list.isEmpty) return const Center(child: Text('No categories'));
-          return ListView.separated(
-            itemCount: list.length,
-            separatorBuilder: (_, __) => const Divider(height: 1),
-            itemBuilder: (context, i) {
-              final c = list[i];
-              return ListTile(
-                title: Text(c.name),
-                subtitle: Text(c.type),
-              );
-            },
-          );
+           return ListView.separated(
+             itemCount: list.length,
+             separatorBuilder: (_, __) => const Divider(height: 1),
+             itemBuilder: (context, i) {
+                final c = list[i];
+                final m = metaFor(c.name, iconKey: c.iconKey, colorHex: c.colorHex);
+                return ListTile(
+                  leading: Icon(m?.icon ?? Icons.label, color: m?.color),
+                  title: Text(c.name),
+                  subtitle: Text(c.type),
+                  onTap: () => _editCategory(context, ref, c),
+                );
+             },
+           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (e, _) => Center(child: Text('Error: $e')),
@@ -38,33 +43,20 @@ class CategoriesScreen extends ConsumerWidget {
   }
 
   void _showAddCategory(BuildContext context, WidgetRef ref) {
-    final _nameCtl = TextEditingController();
-    String type = 'expense';
+    // open the category editor dialog for creation
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add Category'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(controller: _nameCtl, decoration: const InputDecoration(labelText: 'Name')),
-            DropdownButton<String>(value: type, items: const [DropdownMenuItem(value: 'expense', child: Text('Expense')), DropdownMenuItem(value: 'income', child: Text('Income'))], onChanged: (v) => type = v ?? 'expense'),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          ElevatedButton(
-            onPressed: () async {
-              final name = _nameCtl.text.trim();
-              if (name.isEmpty) return;
-              final db = ref.read(databaseProvider);
-              await db.insertCategory(CategoriesCompanion.insert(name: name, type: Value(type)));
-              if (context.mounted) Navigator.of(context).pop();
-            },
-            child: const Text('Save'),
-          )
-        ],
-      ),
+      builder: (ctx) => const CategoryEditor(),
     );
+  }
+
+  void _editCategory(BuildContext context, WidgetRef ref, Category c) async {
+    final res = await showDialog(
+      context: context,
+      builder: (ctx) => CategoryEditor(category: c),
+    );
+    if (res is CategoryEditorResult) {
+      // refresh or no-op (stream provider will update)
+    }
   }
 }

@@ -5,6 +5,7 @@ import 'package:drift/drift.dart' show Value;
 import '../providers.dart';
 import '../db/app_db.dart';
 import 'transaction_detail_screen.dart';
+import '../utils/category_meta.dart';
 
 class TransactionsScreen extends ConsumerStatefulWidget {
   const TransactionsScreen({super.key});
@@ -66,17 +67,7 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                 // build category map
                 final cats = catsAsync.maybeWhen(data: (c) => c, orElse: () => <Category>[]);
 
-                String catName(String? id) {
-                  if (id == null) return 'Misc';
-                  final f = cats.firstWhere((c) => c.id == id, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
-                  return f.name;
-                }
-
-                bool isIncomeForTransaction(Transaction t) {
-                  if (t.categoryId == null) return false;
-                  final f = cats.firstWhere((c) => c.id == t.categoryId, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
-                  return f.type == 'income';
-                }
+                // Helper functions removed: replaced by direct Category lookups in item rendering
 
                 return ListView.separated(
                   itemCount: filtered.length,
@@ -131,14 +122,25 @@ class _TransactionsScreenState extends ConsumerState<TransactionsScreen> {
                           ),
                         ));
                       },
-                      child: ListTile(
-                        title: Text(t.note ?? 'No description'),
-                        subtitle: Text(catName(t.categoryId)),
-                        trailing: Text(NumberFormat.currency(symbol: '', decimalDigits: 2).format(t.amount.abs()), style: TextStyle(color: isIncomeForTransaction(t) ? Colors.green : Colors.red)),
-                        onTap: () async {
-                          await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen(tx: t)));
-                        },
-                      ),
+                        child: ListTile(
+                          leading: Builder(builder: (_) {
+                            final cat = cats.firstWhere((c) => c.id == t.categoryId, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
+                            final m = metaFor(cat.name, iconKey: cat.iconKey, colorHex: cat.colorHex);
+                            return Icon(m?.icon ?? Icons.label, color: m?.color);
+                          }),
+                          title: Text(t.note ?? 'No description'),
+                          subtitle: Builder(builder: (_) {
+                            final cat = cats.firstWhere((c) => c.id == t.categoryId, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
+                            return Text(cat.name);
+                          }),
+                          trailing: Builder(builder: (_) {
+                            final cat = cats.firstWhere((c) => c.id == t.categoryId, orElse: () => Category(id: 'misc', name: 'Misc', type: 'expense'));
+                            return Text(NumberFormat.currency(symbol: '', decimalDigits: 2).format(t.amount.abs()), style: TextStyle(color: cat.type == 'income' ? Colors.green : Colors.red));
+                          }),
+                          onTap: () async {
+                            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => TransactionDetailScreen(tx: t)));
+                          },
+                        ),
                     );
                   },
                 );
